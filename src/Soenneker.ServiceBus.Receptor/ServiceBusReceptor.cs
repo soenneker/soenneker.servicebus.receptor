@@ -20,6 +20,9 @@ public abstract class ServiceBusReceptor : IServiceBusReceptor
 
     protected IConfiguration Config { get; }
 
+    private static readonly Action<ILogger, string, Exception?> _receivedPayload =
+        LoggerMessage.Define<string>(LogLevel.Debug, default, "Received message: {message}");
+
     private static readonly Action<ILogger, string, string?, Exception?> _received =
         LoggerMessage.Define<string, string?>(LogLevel.Information, new EventId(1, "Received"), "Received {queue} queue message - type: {type}");
 
@@ -94,8 +97,8 @@ public abstract class ServiceBusReceptor : IServiceBusReceptor
 
         var messageStr = args.Message.Body.ToString();
 
-        if (_log && Logger.IsEnabled(LogLevel.Debug))
-            Logger.LogDebug("Received message: {message}", messageStr);
+        if (_log)
+            _receivedPayload(Logger, messageStr, null);
 
         string? type = null!;
 
