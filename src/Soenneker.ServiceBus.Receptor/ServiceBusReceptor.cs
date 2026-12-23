@@ -9,6 +9,7 @@ using Soenneker.Extensions.ValueTask;
 using Soenneker.ServiceBus.Client.Abstract;
 using Soenneker.ServiceBus.Queue.Abstract;
 using Soenneker.ServiceBus.Receptor.Abstract;
+using Soenneker.Asyncs.Semaphores;
 
 namespace Soenneker.ServiceBus.Receptor;
 
@@ -27,7 +28,7 @@ public abstract class ServiceBusReceptor : IServiceBusReceptor
         LoggerMessage.Define<string, string?>(LogLevel.Information, new EventId(1, "Received"), "Received {queue} queue message - type: {type}");
 
     private ServiceBusProcessor? _processor;
-    private readonly SemaphoreSlim _lifecycle = new(1, 1);
+    private readonly AsyncSemaphore _lifecycle = new(1, 1);
     private bool _disposed;
 
     private Func<ProcessMessageEventArgs, Task>? _messageHandler;
@@ -59,7 +60,7 @@ public abstract class ServiceBusReceptor : IServiceBusReceptor
 
     public async Task Init(CancellationToken cancellationToken = default)
     {
-        await _lifecycle.WaitAsync(cancellationToken).NoSync();
+        var lease = await _lifecycle.Acquire(cancellationToken).NoSync();
         try
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -87,7 +88,7 @@ public abstract class ServiceBusReceptor : IServiceBusReceptor
         }
         finally
         {
-            _lifecycle.Release();
+            lease.Dispose();
         }
     }
 
@@ -150,7 +151,7 @@ public abstract class ServiceBusReceptor : IServiceBusReceptor
 
     private async ValueTask DisposeInternal()
     {
-        await _lifecycle.WaitAsync().NoSync();
+        var lease = await _lifecycle.Acquire().NoSync();
         try
         {
             if (_disposed)
@@ -163,7 +164,7 @@ public abstract class ServiceBusReceptor : IServiceBusReceptor
         }
         finally
         {
-            _lifecycle.Release();
+            lease.Dispose();
         }
     }
 
