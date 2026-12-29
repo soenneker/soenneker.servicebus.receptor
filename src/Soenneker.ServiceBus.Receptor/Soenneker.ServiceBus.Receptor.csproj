@@ -43,6 +43,6 @@
         <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
         <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
         <PackageReference Include="Soenneker.Asyncs.Semaphores" Version="11.0.58" />
-        <PackageReference Include="Soenneker.ServiceBus.Queue" Version="11.0.2532" />
+        <PackageReference Include="Soenneker.ServiceBus.Queue" Version="11.0.2534" />
     </ItemGroup>
 </Project>
